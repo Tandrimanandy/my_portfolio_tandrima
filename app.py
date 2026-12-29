@@ -2,10 +2,29 @@
 Run:  python app.py   ->  http://127.0.0.1:5000
 """
 import os, re, sqlite3
+import shutil
+import tempfile
 from flask import Flask, render_template, request, jsonify, g, abort
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.environ.get("PORTFOLIO_DB_PATH", os.path.join(BASE, "portfolio.db"))
+IS_VERCEL = os.environ.get("VERCEL") == "1"
+
+
+def database_path():
+    """Keep local storage persistent; never write into a Vercel deployment."""
+    if IS_VERCEL:
+        # A separate copy per worker avoids partial-copy races during cold starts.
+        # Vercel's temporary directory is writable, but NOT durable message storage.
+        runtime_dir = tempfile.mkdtemp(prefix="portfolio-")
+        target = os.path.join(runtime_dir, "portfolio.db")
+        source = os.path.join(BASE, "portfolio.db")
+        if os.path.isfile(source):
+            shutil.copyfile(source, target)
+        return target
+    return os.environ.get("PORTFOLIO_DB_PATH") or os.path.join(BASE, "portfolio.db")
+
+
+DB_PATH = database_path()
 ADMIN_KEY = os.environ.get("ADMIN_KEY")  # disabled unless explicitly configured
 app = Flask(__name__)
 
@@ -379,6 +398,7 @@ def index():
         ai_image_explanations=AI_IMAGE_EXPLANATIONS,
         concepts=AI_CONCEPTS,
         flows=AI_FLOWS,
+        contact_by_email=IS_VERCEL,
     )
 
 
@@ -396,6 +416,8 @@ def contact():
         return jsonify(ok=False, error="Enter your name, a valid email and a message."), 400
     if len(name) > 100 or len(email) > 150 or len(msg) > 2000:
         return jsonify(ok=False, error="One of the fields is too long."), 400
+    if IS_VERCEL:
+        return jsonify(ok=False, error="Please email nandytandrima@gmail.com. This site does not store messages."), 503
     db = get_db()
     db.execute("INSERT INTO messages(name,email,message) VALUES(?,?,?)", (name, email, msg))
     db.commit()

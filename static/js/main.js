@@ -339,6 +339,14 @@
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (!form.reportValidity()) return;
+    if (form.dataset.emailMode === 'true') {
+      const fields = new FormData(form);
+      const subject = 'Portfolio enquiry from ' + fields.get('name').trim();
+      const body = fields.get('message').trim() + '\n\nFrom: ' + fields.get('name').trim() + '\nEmail: ' + fields.get('email').trim();
+      window.location.href = $('#contact-email').href + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+      status.textContent = '> Send the draft in your email app. If no app opens, copy the email address and send your message manually.';
+      return;
+    }
     const btn = $('button', form); btn.disabled = true; status.textContent = '> sending...';
     try {
       const res = await fetch('/api/contact', {
@@ -349,7 +357,7 @@
       const ok = res.ok && data.ok;
       status.textContent = ok ? '> message sent. Thank you!' : '> ' + (data.error || 'Could not send your message. Please try again.');
       if (ok) form.reset();
-    } catch { status.textContent = '> could not reach the server. Is app.py running?'; }
+    } catch { status.textContent = '> Could not send your message. Please try again or use the email address beside this form.'; }
     btn.disabled = false;
   });
 })();
