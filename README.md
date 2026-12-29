@@ -134,8 +134,8 @@ Each card below describes a function of the site.
 ---
 
 ## Repo Architecture diagram  :
+<img width="3952" height="3068" alt="tandrimanandy-my_portfolio-diagram" src="https://github.com/user-attachments/assets/05b754a0-6c3b-4474-9116-87152eb12fa7" />
 
-<img width="4644" height="5720" alt="diagram" src="https://github.com/user-attachments/assets/2c245f4f-8b7e-4d49-8833-882926de81fc" />
 
 
 ---
